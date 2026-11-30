@@ -54,7 +54,7 @@ async function openWatch(context) {
 
 const visible = (page, sel) => page.$eval(sel, (el) => getComputedStyle(el).display !== 'none');
 
-test('mutes and speeds up an ad without seeking or clicking Skip, hides ad slots, restores the user video', async () => {
+test('mutes and speeds up an ad without seeking, clicks Skip with a trusted click, hides ad slots, restores the user video', async () => {
   const { context, close } = await launch();
   try {
     const page = await openWatch(context);
@@ -72,7 +72,9 @@ test('mutes and speeds up an ad without seeking or clicking Skip, hides ad slots
       v.playbackRate = 1.25;
       const b = document.createElement('button');
       b.className = 'ytp-skip-ad-button';
-      b.onclick = () => { window.skipClicked = true; };
+      b.textContent = 'Skip';
+      window.skipClicks = [];
+      b.onclick = (e) => { window.skipClicks.push(e.isTrusted); };
       const player = document.getElementById('movie_player');
       player.append(b);
       player.classList.add('ad-showing');
@@ -82,11 +84,12 @@ test('mutes and speeds up an ad without seeking or clicking Skip, hides ad slots
       return v.muted && v.playbackRate === 16;
     }, null, { timeout: 3000 });
 
-    // YouTube treats untrusted seeks and Skip clicks as ad blocker signals, and a seek while the ad class
-    // lingers would jump the user's own video to its end. Neither may happen.
+    // YouTube ignores untrusted Skip clicks, so the only click allowed is a real (trusted) one, exactly once.
+    // Untrusted seeks are an ad blocker signal and could jump the user's own video to its end: none allowed.
+    await page.waitForFunction(() => window.skipClicks.length > 0, null, { timeout: 5000 });
     await page.waitForTimeout(800);
+    assert.deepEqual(await page.evaluate(() => window.skipClicks), [true]);
     assert.equal(await page.evaluate(() => window.seeks), 0);
-    assert.equal(await page.evaluate(() => window.skipClicked === true), false);
 
     // Ad ends: the user's own mute state and speed come back.
     await page.evaluate(() => document.getElementById('movie_player').classList.remove('ad-showing'));

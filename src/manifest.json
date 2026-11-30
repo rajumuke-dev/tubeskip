@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
   "name": "Tubeskip",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Skips YouTube video ads (pre-roll, mid-roll, unskippable) and hides banner, overlay and feed ads.",
-  "permissions": ["storage"],
+  "permissions": ["storage", "debugger"],
+  "background": { "service_worker": "background.js" },
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
   "action": { "default_popup": "popup.html", "default_icon": { "16": "icons/16.png", "48": "icons/48.png" } },
   "content_scripts": [
