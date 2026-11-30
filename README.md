@@ -10,6 +10,10 @@
 
 About 150 lines of plain JavaScript. No dependencies, no network requests, no tracking, one permission (`storage`).
 
+![tubeskip skipping an unskippable ad and hiding banner ads](docs/demo.gif)
+
+<sub>Recorded in Chromium with the real extension loaded, on a mock YouTube page (like the one the tests use), not on youtube.com. Tubeskip starts off, then is switched on.</sub>
+
 ## What it does
 
 | Ad type | What tubeskip does |
