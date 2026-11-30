@@ -1,17 +1,14 @@
 'use strict';
 
-// Tubeskip content script: skips skippable ads, fast-forwards unskippable ones
-// (pre-roll, mid-roll, post-roll) and hides static ad slots via hide.css.
+// Tubeskip content script: mutes video ads (skippable or not, pre-roll, mid-roll, post-roll) and plays them
+// at 16x so they end in a second or two, then restores the user's sound and speed. Static ad slots are hidden
+// via hide.css.
+//
+// It deliberately never seeks the ad and never clicks Skip. YouTube ignores untrusted Skip clicks and reports
+// them, and untrusted seeks, as ad blocker signals; and if the ad class outlives the ad, a seek to `duration`
+// lands in the user's own video and jumps it to the end, which looks like the video pausing after an ad.
 
 const api = chrome;
-
-const SKIP_BUTTONS = [
-  '.ytp-skip-ad-button',
-  '.ytp-ad-skip-button',
-  '.ytp-ad-skip-button-modern',
-  '.ytp-ad-skip-button-slot button',
-  '.ytm-skip-ad-button',
-].join(',');
 
 const OVERLAY_CLOSE = '.ytp-ad-overlay-close-button';
 const AD_PLAYER = '.html5-video-player.ad-showing, .html5-video-player.ad-interrupting';
@@ -29,18 +26,11 @@ function countAd() {
 
 function handleAd(player) {
   const video = player.querySelector('video');
-
-  const skip = player.querySelector(SKIP_BUTTONS) || document.querySelector(SKIP_BUTTONS);
-  if (skip) skip.click();
-
   if (!video) return;
 
   if (!restore) restore = { muted: video.muted, rate: video.playbackRate };
   video.muted = true;
   if (video.playbackRate < 16) video.playbackRate = 16;
-  if (Number.isFinite(video.duration) && video.duration > 0 && video.currentTime < video.duration - 0.1) {
-    video.currentTime = video.duration;
-  }
 
   const key = `${video.currentSrc}|${video.duration}`;
   if (key !== lastAdKey && Number.isFinite(video.duration)) {

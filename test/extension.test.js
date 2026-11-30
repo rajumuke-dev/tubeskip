@@ -54,7 +54,7 @@ async function openWatch(context) {
 
 const visible = (page, sel) => page.$eval(sel, (el) => getComputedStyle(el).display !== 'none');
 
-test('fast-forwards an unskippable ad, clicks Skip, hides ad slots, restores the user video', async () => {
+test('mutes and speeds up an ad without seeking or clicking Skip, hides ad slots, restores the user video', async () => {
   const { context, close } = await launch();
   try {
     const page = await openWatch(context);
@@ -64,24 +64,29 @@ test('fast-forwards an unskippable ad, clicks Skip, hides ad slots, restores the
     assert.equal(await visible(page, '.ytp-ad-overlay-container'), false);
     assert.equal(await visible(page, '#feed-video'), true);
 
-    // Unskippable ad starts (pre-roll or mid-roll): the player gets .ad-showing.
+    // An ad starts (pre-roll or mid-roll, with a Skip button): the player gets .ad-showing.
     await page.evaluate(() => {
-      document.querySelector('video').playbackRate = 1.25;
-      document.getElementById('movie_player').classList.add('ad-showing');
-    });
-    await page.waitForFunction(() => {
       const v = document.querySelector('video');
-      return v.muted && v.playbackRate === 16 && v.currentTime >= v.duration - 0.5;
-    }, null, { timeout: 3000 });
-
-    // Skippable ad: the Skip button appears and must be clicked.
-    await page.evaluate(() => {
+      window.seeks = 0;
+      v.addEventListener('seeking', () => { window.seeks += 1; });
+      v.playbackRate = 1.25;
       const b = document.createElement('button');
       b.className = 'ytp-skip-ad-button';
       b.onclick = () => { window.skipClicked = true; };
-      document.getElementById('movie_player').append(b);
+      const player = document.getElementById('movie_player');
+      player.append(b);
+      player.classList.add('ad-showing');
     });
-    await page.waitForFunction(() => window.skipClicked === true, null, { timeout: 3000 });
+    await page.waitForFunction(() => {
+      const v = document.querySelector('video');
+      return v.muted && v.playbackRate === 16;
+    }, null, { timeout: 3000 });
+
+    // YouTube treats untrusted seeks and Skip clicks as ad blocker signals, and a seek while the ad class
+    // lingers would jump the user's own video to its end. Neither may happen.
+    await page.waitForTimeout(800);
+    assert.equal(await page.evaluate(() => window.seeks), 0);
+    assert.equal(await page.evaluate(() => window.skipClicked === true), false);
 
     // Ad ends: the user's own mute state and speed come back.
     await page.evaluate(() => document.getElementById('movie_player').classList.remove('ad-showing'));

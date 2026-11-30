@@ -8,7 +8,7 @@
 
 **A tiny browser extension that gets you past YouTube ads: skippable, unskippable, before the video, in the middle, and the banners around it.**
 
-About 150 lines of plain JavaScript. No dependencies, no network requests, no tracking, one permission (`storage`).
+About 100 lines of plain JavaScript. No dependencies, no network requests, no tracking, one permission (`storage`).
 
 ![tubeskip skipping an unskippable ad and hiding banner ads](docs/demo.gif)
 
@@ -18,8 +18,7 @@ About 150 lines of plain JavaScript. No dependencies, no network requests, no tr
 
 | Ad type | What tubeskip does |
 |---|---|
-| Skippable video ad | Clicks **Skip** as soon as the button exists |
-| Unskippable video ad (pre-roll, mid-roll, post-roll) | Mutes it, plays it at 16×, and jumps to its end |
+| Video ad, skippable or not (pre-roll, mid-roll, post-roll) | Mutes it and plays it at 16×, so a 30-second ad ends in about 2 seconds |
 | Overlay / image ad on the player | Hides it and clicks its close button |
 | Masthead, home feed, sidebar and search ad slots | Hidden with CSS |
 | Your own video | Mute state and playback speed are restored when the ad ends |
@@ -32,9 +31,13 @@ The popup has an on/off switch and an "ads skipped" counter.
 YouTube adds an `ad-showing` class to the player while an ad plays. `src/content.js` checks for it as soon as
 anything inside the player changes or the ad's length is known, and every 200 ms as a fallback:
 
-1. click any Skip button,
-2. otherwise mute the ad, set `playbackRate = 16` and seek to `duration`,
-3. when the class goes away, put your mute state and speed back.
+1. mute the ad and set `playbackRate = 16`,
+2. when the class goes away, put your mute state and speed back.
+
+It never seeks the ad and never clicks Skip. YouTube ignores script clicks on Skip (they are not "trusted") and,
+like script seeks, treats them as an ad-blocker signal. A seek to the ad's end could also land in your own video
+if the `ad-showing` class lingers for a moment, jumping it to the end so it looks paused. This follows
+[yt-skip](https://github.com/ZainnQureshii/yt-skip)'s design notes, which measured both on the live player.
 
 `src/hide.css` hides static ad slots. It does not block requests, so it does not trigger YouTube's ad-blocker warning the way network blocking can.
 
@@ -60,7 +63,7 @@ npm test        # loads the real extension into Chromium against a fake YouTube 
 npm run zip     # tubeskip.zip for store upload
 ```
 
-The tests check that an unskippable ad is muted and fast-forwarded, Skip is clicked, ad slots are hidden,
+The tests check that an ad is muted and sped up without any seek or Skip click, ad slots are hidden,
 your video settings come back afterwards, and the popup switch turns everything off.
 
 YouTube changes its markup often. If an ad gets through, open an issue with the page URL and the
