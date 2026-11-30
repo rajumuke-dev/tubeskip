@@ -1,6 +1,6 @@
 {
   "name": "tubeskip",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Browser extension that skips YouTube ads.",
   "license": "MIT",

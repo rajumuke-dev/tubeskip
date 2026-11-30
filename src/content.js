@@ -80,4 +80,12 @@ api.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.enabled) applyEnabled(changes.enabled.newValue);
 });
 
+// React as soon as the player class, Skip button or ad duration changes; the interval is a fallback.
+// Only changes inside the player run tick, so the rest of YouTube's DOM churn stays cheap.
+new MutationObserver((records) => {
+  if (records.some((r) => r.target.closest?.('.html5-video-player'))) tick();
+}).observe(document.documentElement, {
+  subtree: true, childList: true, attributes: true, attributeFilter: ['class'],
+});
+for (const type of ['loadedmetadata', 'durationchange']) document.addEventListener(type, tick, true);
 setInterval(tick, TICK_MS);

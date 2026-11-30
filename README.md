@@ -25,7 +25,8 @@ The popup has an on/off switch and an "ads skipped" counter.
 
 ## How it works
 
-YouTube adds an `ad-showing` class to the player while an ad plays. Every 200 ms `src/content.js` checks for it:
+YouTube adds an `ad-showing` class to the player while an ad plays. `src/content.js` checks for it as soon as
+anything inside the player changes or the ad's length is known, and every 200 ms as a fallback:
 
 1. click any Skip button,
 2. otherwise mute the ad, set `playbackRate = 16` and seek to `duration`,
